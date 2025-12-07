@@ -1,0 +1,170 @@
+USE PIZZA_SALES
+SELECT * FROM ORDER_DETAILS
+SELECT * FROM ORDERS
+SELECT * FROM PIZZAS
+SELECT * FROM PIZZA_TYPES
+
+-- 1. Retrieve the total number of orders placed.
+SELECT 
+    COUNT(ORDER_ID) AS TOTAL_COUNT
+FROM
+    ORDERS
+    
+-- 2 Calculate the total revenue generated from pizza sales.( Quality & Prices )
+SELECT 
+    ROUND(SUM(OD.QUANTITY * P.PRICE), 2) AS TOTAL_SALES
+FROM
+    ORDER_DETAILS OD
+        JOIN
+    PIZZAS P ON OD.PIZZA_ID = P.PIZZA_ID
+-- 3 Identify the highest-priced pizza.
+SELECT 
+    PT.NAME, P.PRICE
+FROM
+    PIZZA_TYPES PT
+        JOIN
+    PIZZAS P ON PT.PIZZA_TYPE_ID = P.PIZZA_TYPE_ID
+ORDER BY P.PRICE DESC
+LIMIT 1 
+
+-- 4 Identify the most common pizza size ordered.
+SELECT 
+    P.SIZE, COUNT(ORDER_DETAILS_ID) AS ORDER_COUNT
+FROM
+    PIZZAS P
+        JOIN
+    ORDER_DETAILS OD ON P.PIZZA_ID = OD.PIZZA_ID
+GROUP BY P.SIZE
+ORDER BY ORDER_COUNT DESC
+
+-- 5. List the top 5 most ordered pizza types along with their quantities.
+SELECT 
+    PT.NAME, SUM(OD.QUANTITY) AS QUANTITY
+FROM
+    PIZZA_TYPES PT
+        JOIN
+    PIZZAS P ON PT.PIZZA_TYPE_ID = P.PIZZA_TYPE_ID
+        JOIN
+    ORDER_DETAILS OD ON OD.PIZZA_ID = P.PIZZA_ID
+GROUP BY PT.NAME
+ORDER BY QUANTITY DESC
+LIMIT 5
+
+-- 6 Join the necessary tables to find the total quantity of each pizza category ordered.
+
+SELECT 
+    PT.CATEGORY, SUM(OD.QUANTITY) AS TOTAL_QUANTITY
+FROM
+    PIZZA_TYPES PT
+        JOIN
+    PIZZAS P ON PT.PIZZA_TYPE_ID = P.PIZZA_TYPE_ID
+        JOIN
+    ORDER_DETAILS OD ON OD.PIZZA_ID = P.PIZZA_ID
+GROUP BY PT.CATEGORY
+ORDER BY TOTAL_QUANTITY DESC
+
+-- 7. Determine the distribution of orders by hour of the day.
+SELECT 
+    HOUR(TIME), COUNT(ORDER_ID) AS ORDERS_COUNT 
+FROM
+    ORDERS
+GROUP BY TIME
+ORDER BY ORDERS_COUNT DESC 
+
+-- 8 Join relevant tables to find the category-wise distribution of pizzas.
+SELECT 
+    CATEGORY, COUNT(NAME)
+FROM
+    PIZZA_TYPES
+GROUP BY CATEGORY
+
+-- 09 Group the orders by date and calculate the average number of pizzas ordered per day.
+SELECT 
+    ROUND(AVG(AVG_NO_PIZZA), 0)
+FROM
+    (SELECT 
+        O.DATE, SUM(OD.QUANTITY) AS AVG_NO_PIZZA
+    FROM
+        ORDERS O
+    JOIN ORDER_DETAILS OD ON O.ORDER_ID = OD.ORDER_ID
+    GROUP BY O.DATE) AS P;
+
+-- 10 Determine the top 3 most ordered pizza types based on revenue.
+SELECT 
+    PT.NAME, SUM(OD.QUANTITY * P.PRICE) AS REVENUE
+FROM
+    PIZZA_TYPES PT
+        JOIN
+    PIZZAS P ON PT.PIZZA_TYPE_ID = P.PIZZA_TYPE_ID
+        JOIN
+    ORDER_DETAILS OD ON OD.PIZZA_ID = P.PIZZA_ID
+GROUP BY PT.NAME
+ORDER BY REVENUE DESC
+LIMIT 3;
+
+-- 11. Calculate the percentage contribution of each pizza type to total revenue.
+SELECT 
+    PT.CATEGORY,
+    ROUND(SUM(OD.QUANTITY * P.PRICE) / (SELECT 
+                    ROUND(SUM(OD.QUANTITY * P.PRICE)) AS TOTAL_SALES
+                FROM
+                    ORDER_DETAILS OD
+                        JOIN
+                    PIZZAS P ON OD.PIZZA_ID = P.PIZZA_ID) * 100 , 2) AS REVENUE
+FROM
+    PIZZA_TYPES PT
+        JOIN
+    PIZZAS P ON PT.PIZZA_TYPE_ID = P.PIZZA_TYPE_ID
+        JOIN
+    ORDER_DETAILS OD ON OD.PIZZA_ID = P.PIZZA_ID
+GROUP BY PT.CATEGORY
+ORDER BY REVENUE DESC
+
+-- 12 Analyze the cumulative revenue generated over time.
+SELECT `DATE`,SUM(TOTAL_REVENUE) OVER(ORDER BY `DATE`) AS CUM_REVENUE
+FROM
+(SELECT O.DATE, SUM(OD.QUANTITY * P.PRICE) AS TOTAL_REVENUE 
+FROM ORDER_DETAILS OD JOIN PIZZAS P 
+ON OD.PIZZA_ID = P.PIZZA_ID 
+JOIN ORDERS O ON O.ORDER_ID = OD.ORDER_ID 
+GROUP BY O.DATE
+ORDER BY TOTAL_REVENUE DESC ) AS SALES	
+
+-- 13 Determine the top 3 most ordered pizza types based on revenue for each pizza category.
+SELECT NAME, REVENUE 
+FROM 
+(SELECT CATEGORY , NAME , REVENUE ,
+RANK() OVER(PARTITION BY CATEGORY ORDER BY REVENUE DESC ) AS RN
+FROM 
+(SELECT PT.CATEGORY , PT.NAME, SUM( OD.QUANTITY * P.PRICE) AS REVENUE 
+FROM PIZZA_TYPES PT JOIN PIZZAS P ON P.PIZZA_TYPE_ID = PT.PIZZA_TYPE_ID 
+JOIN ORDER_DETAILS OD ON OD.PIZZA_ID = P.PIZZA_ID 
+GROUP BY  PT.CATEGORY , PT.NAME ) AS A ) AS B
+WHERE RN <= 3;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
